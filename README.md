@@ -1,11 +1,16 @@
 # 체스 오프닝 학습
 
+![React](https://img.shields.io/badge/React%2019-61DAFB?style=flat-square&logo=react&logoColor=black)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Vite](https://img.shields.io/badge/Vite-646CFF?style=flat-square&logo=vite&logoColor=white)
+![Stockfish WASM](https://img.shields.io/badge/Stockfish%2018-WASM-4B4B4B?style=flat-square)
+
 백/흑 → 시스템·오프닝·어택 / 디펜스·시스템·카운터 → 오프닝 → 수 트리 구조로 이론 수와 변형을 학습하는 개인용 웹.
 요즘 체스에 빠져서 만들어봤습니다.
 
 **[라이브 데모](https://do-gongil.github.io/chess-opening-trainer/)**: 설치 없이 바로 써 볼 수 있습니다. 데모에는 엔진 파일이 없어 엔진 분석만 꺼져 있습니다.
 
-## 스크린샷
+## Demo
 
 **오프닝 모드**: 1.d4를 두면 이어지는 오프닝 5개가 미니 보드 카드로 나오고, 아래에 가능한 흑의 수가 붙습니다.
 
@@ -14,6 +19,65 @@
 **탐색 모드**: 오프닝별 수 트리와 해설을 보며 ← → ↑ ↓ 키로 이동합니다.
 
 ![탐색 모드](docs/screenshots/explore.png)
+
+## How it works
+
+`src/App.tsx` 의 `Mode`(`explore` · `browse` · `edit` · `drill`) 네 가지가 같은 수 트리 모델을 공유합니다. 화면 이름은 오프닝 · 탐색 · 편집 · 훈련입니다.
+
+```mermaid
+flowchart LR
+    SEED["data/seed.ts<br/>시드 오프닝 (seed-white · seed-black)"] -->|"저장값 없을 때"| LOAD
+    LS[("localStorage<br/>chess-study.library")] --> LOAD["model/store.tsx<br/>loadLibrary · useLibrary"]
+    LOAD --> LIB["Library → Opening → MoveNode 트리<br/>model/tree.ts"]
+    LIB --> EX["explore<br/>Explorer + OpeningPreview"]
+    LIB --> BR["browse<br/>MoveTree · CommentPanel · useKeyNav"]
+    LIB --> ED["edit<br/>addMove · promoteToMain · deleteSubtree"]
+    LIB --> DR["drill<br/>Drill"]
+    EX -->|"카드 클릭"| BR
+    ED -->|"setLib"| SAVE["useEffect → localStorage 저장"]
+    SAVE --> LS
+    ED <-->|"exportLibrary / importLibrary"| JSON["JSON 파일"]
+    BR -->|"FEN"| UE["engine/useEngine.ts"]
+    ED -->|"FEN"| UE
+    UE -->|"체크박스 ON"| SF["engine/stockfish.ts<br/>Worker: public/engine/stockfish-18-lite-single.js"]
+    SF -->|"평가값"| EP["EnginePanel"]
+    I18N["i18n/<br/>localStorage chess-study.lang"] -.-> BR
+```
+
+## Folder structure
+
+```
+chess-opening-trainer/
+├── index.html, vite.config.ts      Vite 진입 · 설정
+├── package.json, package-lock.json
+├── tsconfig*.json (3), .oxlintrc.json
+├── public/favicon.svg
+├── docs/screenshots/               README 스크린샷 (2장)
+├── .github/workflows/ci.yml        CI
+└── src/
+    ├── main.tsx, index.css         마운트 · 스타일
+    ├── App.tsx                     모드 전환 · 레이아웃
+    ├── components/
+    │   ├── Board.tsx               react-chessboard 래퍼
+    │   ├── Explorer.tsx            오프닝 모드: 수순으로 오프닝 찾기
+    │   ├── OpeningPreview.tsx      미니 보드 카드
+    │   ├── OpeningList.tsx         사이드 목록 · 가져오기/내보내기
+    │   ├── MoveTree.tsx            수 트리
+    │   ├── CommentPanel.tsx        해설 · 편집 · 관련 오프닝
+    │   ├── Drill.tsx               훈련 모드
+    │   └── EnginePanel.tsx         엔진 평가 표시
+    ├── model/
+    │   ├── types.ts                Library · Opening · MoveNode
+    │   ├── tree.ts (+ tree.test.ts)  트리 순수 함수
+    │   ├── store.tsx               localStorage 저장 · 컨텍스트
+    │   └── categories.ts
+    ├── data/                       시드 오프닝 · 영문 번역 (5개 파일)
+    ├── engine/
+    │   ├── stockfish.ts            Worker 래퍼
+    │   └── useEngine.ts            FEN 변화 → 평가 훅
+    ├── hooks/useKeyNav.ts          ← → ↑ ↓ 이동
+    └── i18n/                       한국어·English 문구 · 시드 번역 (+ seedText.test.ts)
+```
 
 ## 설치 · 실행
 
